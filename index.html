@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Maths Simulator – Grade 4</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#f0f4ff;
+  --white:#ffffff;
+  --border:#d0dcf8;
+  --blue:#4a6cf7;
+  --blue-light:#eef2ff;
+  --blue-mid:#c7d7f8;
+  --text:#1e293b;
+  --text-dim:#64748b;
+  --text-hint:#8fa3d4;
+  --green:#22c55e;
+  --green-dark:#16a34a;
+  --green-bg:#f0fdf4;
+  --yellow:#fbbf24;
+  --yellow-bg:#fef9c3;
+  --yellow-border:#f59e0b;
+  --amber:#92400e;
+  --red:#ef4444;
+  --red-bg:#fee2e2;
+  --purple:#a855f7;
+  --purple-light:#f3e8ff;
+  --purple-border:#d8b4fe;
+  --cell:72px;
+  --cell-sm:60px;
+}
+body{font-family:'Nunito',sans-serif;background:var(--bg);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:0 0 60px;}
+
+/* ── TOP NAV ── */
+.top-nav{width:100%;background:var(--white);border-bottom:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;gap:8px;padding:14px 20px;position:sticky;top:0;z-index:100;}
+.nav-tab{display:flex;align-items:center;gap:7px;padding:9px 22px;border-radius:50px;border:1.5px solid var(--border);font-size:14px;font-weight:800;color:var(--text-dim);cursor:pointer;background:var(--white);transition:.15s;}
+.nav-tab.active{background:var(--blue);border-color:var(--blue);color:#fff;}
+.nav-tab svg{width:17px;height:17px;flex-shrink:0;}
+
+/* ── MAIN CONTENT ── */
+.tab-page{display:none;width:100%;max-width:700px;padding:24px 16px 0;flex-direction:column;align-items:center;gap:20px;}
+.tab-page.active{display:flex;}
+
+/* ── SUB TABS ── */
+.sub-tabs{display:flex;gap:8px;background:var(--white);border:1.5px solid var(--border);border-radius:50px;padding:5px;}
+.sub-tab{padding:8px 24px;border-radius:50px;font-size:13px;font-weight:800;cursor:pointer;color:var(--text-dim);transition:.15s;border:none;background:transparent;}
+.sub-tab.active{background:var(--blue);color:#fff;}
+
+/* ── SIMULATOR CARD ── */
+.sim-card{background:var(--white);border:1.5px solid var(--border);border-radius:20px;width:100%;overflow:hidden;}
+.sim-header{padding:14px 20px;border-bottom:1.5px solid var(--border);display:flex;align-items:center;gap:10px;}
+.sim-title{font-size:15px;font-weight:900;color:var(--blue);}
+.problem-chip{margin-left:auto;background:var(--blue-light);border:1.5px solid var(--blue-mid);border-radius:50px;padding:5px 14px;font-size:13px;font-weight:800;color:var(--blue);}
+
+/* ── ADDITION SIMULATOR ── */
+.add-body{padding:24px 20px 20px;display:flex;flex-direction:column;align-items:center;gap:0;}
+.add-grid-wrap{display:flex;align-items:flex-start;gap:8px;}
+.op-sign{width:32px;font-size:28px;font-weight:900;color:var(--blue);line-height:1;margin-top:calc(22px + 40px + 4px);}
+/* 5-column CSS grid: col1=overflow, col2-5=Thousands..Ones (explicit grid-column on every cell, no implicit auto-placement) */
+.add-align-grid{display:grid;grid-template-columns:var(--cell) var(--cell) var(--cell) var(--cell) var(--cell);column-gap:4px;row-gap:0;grid-auto-flow:row;}
+.ag-col-ov{grid-column:1;}
+.ag-col-0{grid-column:2;}
+.ag-col-1{grid-column:3;}
+.ag-col-2{grid-column:4;}
+.ag-col-3{grid-column:5;}
+.ag-cell{display:flex;align-items:center;justify-content:center;}
+.ag-label{height:22px;font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--text-hint);align-items:flex-end;padding-bottom:2px;}
+.ag-label.active-col{color:var(--blue);}
+.ag-carry{height:40px;align-items:flex-end;padding-bottom:2px;}
+.ag-digit{height:calc(var(--cell) + 4px);align-items:center;padding:2px 0;}
+.ag-tri{height:18px;align-items:flex-start;padding-top:2px;}
+/* sep row spans all 5 cols */
+.ag-sep-row{grid-column:1/-1;padding:2px 0;}
+.carry-slot-add{width:var(--cell);height:36px;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;color:var(--purple);background:transparent;border:2px solid transparent;border-radius:10px;transition:.2s;}
+.carry-slot-add.visible{background:var(--purple-light);border-color:var(--purple-border);}
+.dcell{width:var(--cell);height:var(--cell);display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:900;color:var(--text);border:2px solid var(--border);border-radius:14px;background:var(--white);transition:.2s;}
+.dcell.hl{background:#fefce8;border-color:var(--yellow);}
+.dcell.ans-empty{border:2.5px dashed var(--blue);color:transparent;background:var(--blue-light);}
+.dcell.ans-filled{background:var(--green-bg);border-color:var(--green);color:var(--green-dark);}
+.dcell.overflow-filled{background:var(--green-bg);border-color:var(--green);color:var(--green-dark);}
+.dcell.ag-ov-hidden{border-color:transparent;background:transparent;}
+.sep-line-add{height:3px;background:var(--blue);border-radius:3px;width:100%;}
+.tri-add{width:var(--cell);display:flex;align-items:flex-start;justify-content:center;}
+.tri-add.show::after{content:'';width:0;height:0;border-left:8px solid transparent;border-right:8px solid transparent;border-bottom:13px solid var(--blue);}
+
+/* ── SUBTRACTION SIMULATOR ── */
+.sub-body{padding:24px 20px 20px;display:flex;flex-direction:column;align-items:center;gap:0;}
+.col-labels-sub{display:flex;gap:0;margin-bottom:4px;}
+.cl-sp{width:40px;}
+.cl-sub{width:var(--cell);text-align:center;font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--text-hint);margin:0 2px;}
+.cl-sub.active-col{color:var(--blue);}
+.sub-grid-card{background:var(--white);border:1.5px solid var(--border);border-radius:16px;padding:14px 16px 10px;display:flex;flex-direction:column;gap:0;}
+.sub-row{display:flex;align-items:stretch;gap:0;}
+.sub-op{width:40px;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900;color:var(--blue);}
+.sub-dcol{width:var(--cell);margin:2px;display:flex;flex-direction:column;align-items:center;}
+.borrow-zone{height:42px;display:flex;align-items:flex-end;justify-content:center;gap:4px;}
+.bz-old{font-size:20px;font-weight:900;color:#cbd5e1;text-decoration:line-through;}
+.bz-new{background:var(--yellow-bg);border:2px solid var(--yellow);border-radius:8px;font-size:18px;font-weight:900;color:var(--amber);padding:0 6px;line-height:1.5;}
+.bz-plus{background:#dcfce7;border:2px solid #4ade80;border-radius:8px;font-size:16px;font-weight:900;color:#166534;padding:0 5px;line-height:1.5;}
+.sub-dcell{width:calc(var(--cell) - 4px);height:var(--cell-sm);border:2px solid var(--border);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900;color:var(--text);background:var(--white);transition:.2s;}
+.sub-dcell.s-active{border-color:var(--blue);background:var(--blue-light);}
+.sub-dcell.s-hl{background:#fefce8;border-color:var(--yellow);}
+.sub-dcell.s-ans-empty{border:2.5px dashed var(--blue);color:transparent;}
+.sub-dcell.s-ans-filled{background:var(--green-bg);border-color:var(--green);color:var(--green-dark);}
+.sub-sep{height:3px;background:var(--blue);border-radius:3px;margin:6px 4px;}
+.sub-arrow-row{display:flex;gap:0;}
+.sub-acol{width:var(--cell);margin:2px;display:flex;align-items:center;justify-content:center;color:var(--blue);font-size:18px;font-weight:900;}
+
+/* ── INPUT BOTTOM ── */
+.sim-bottom{background:var(--blue-light);border-top:1.5px solid var(--border);padding:16px 20px 20px;display:flex;flex-direction:column;align-items:center;gap:10px;}
+.eq-hint{font-size:11px;font-weight:800;color:var(--text-hint);letter-spacing:.5px;text-transform:uppercase;}
+.eq-display{font-size:28px;font-weight:900;color:var(--text);letter-spacing:2px;}
+.eq-display.regroup{color:var(--yellow-border);}
+
+/* ── EQ BAR FOR ADDITION ── */
+.eq-bar{display:flex;align-items:center;background:var(--white);border:2px solid var(--blue);border-radius:50px;padding:4px 6px;width:100%;max-width:380px;min-height:58px;}
+.eq-bar.wrong{border-color:var(--red);}
+.eq-label-pill{background:#3a2d00;border:1.5px solid var(--yellow-border);border-radius:40px;padding:7px 14px;font-size:13px;font-weight:800;color:var(--yellow);white-space:nowrap;}
+.eq-input-txt{flex:1;font-size:22px;font-weight:800;color:var(--text);padding:0 12px;}
+.sub-btn-eq{background:var(--blue);color:#fff;border:none;border-radius:40px;padding:9px 18px;font-size:13px;font-weight:900;cursor:pointer;font-family:'Nunito',sans-serif;transition:.12s;}
+.sub-btn-eq:hover{background:#3558e0;}
+
+/* ── CHOICE BUTTONS ── */
+.choices{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;}
+.cbtn{width:64px;height:64px;border-radius:14px;border:2px solid var(--border);background:var(--white);font-size:26px;font-weight:900;color:var(--text);cursor:pointer;transition:.12s;font-family:'Nunito',sans-serif;}
+.cbtn:hover:not(:disabled){background:var(--blue-light);border-color:var(--blue);transform:scale(1.07);}
+.cbtn:disabled{opacity:.35;cursor:default;}
+.cbtn.c-correct{background:var(--green);border-color:var(--green-dark);color:#fff;}
+.cbtn.c-wrong{background:var(--red-bg);border-color:var(--red);}
+
+/* ── KEYPAD ── */
+.keypad{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;width:100%;max-width:380px;}
+.kbtn{height:52px;border-radius:12px;border:1.5px solid var(--border);background:var(--white);font-size:20px;font-weight:800;color:var(--text);cursor:pointer;font-family:'Nunito',sans-serif;transition:.12s;}
+.kbtn:active{background:var(--blue-light);border-color:var(--blue);}
+.kbtn.back{grid-column:span 2;background:var(--blue-light);border-color:var(--blue-mid);color:var(--blue);}
+
+/* ── REGROUP BUTTON ── */
+.rg-btn{background:var(--green);border:none;border-radius:50px;color:#fff;font-size:14px;font-weight:900;padding:12px 28px;cursor:pointer;font-family:'Nunito',sans-serif;transition:.12s;}
+.rg-btn:hover{background:var(--green-dark);}
+.rg-warning{font-size:12px;font-weight:800;color:#d97706;text-align:center;}
+.step-tip{font-size:11px;color:var(--text-hint);font-weight:700;text-align:center;}
+.fb-ok{font-size:13px;font-weight:800;color:var(--green-dark);}
+.success-box{background:var(--green);color:#fff;border-radius:14px;padding:12px 20px;font-size:15px;font-weight:900;text-align:center;width:100%;}
+.new-btn{background:var(--blue);border:none;border-radius:50px;color:#fff;font-size:14px;font-weight:900;padding:12px 30px;cursor:pointer;font-family:'Nunito',sans-serif;transition:.12s;}
+.new-btn:hover{background:#3558e0;}
+
+/* ── FEEDBACK ── */
+.fb-wrong{font-size:12px;font-weight:800;color:var(--red);}
+
+/* ── PRACTICE TAB ── */
+.practice-header{width:100%;display:flex;flex-direction:column;gap:12px;}
+.level-bar{background:var(--white);border:1.5px solid var(--border);border-radius:14px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;}
+.level-info{display:flex;align-items:center;gap:10px;}
+.level-dot{width:36px;height:36px;border-radius:50%;background:var(--green-bg);border:2px solid var(--green);display:flex;align-items:center;justify-content:center;font-size:18px;}
+.level-text{font-size:14px;font-weight:900;color:var(--text);}
+.level-sub{font-size:11px;color:var(--text-dim);font-weight:700;}
+.score-badge{font-size:13px;font-weight:900;color:var(--yellow-border);display:flex;align-items:center;gap:5px;}
+.q-card{background:#fffbeb;border:1.5px solid #fde68a;border-radius:16px;padding:16px 20px;width:100%;}
+.q-type-badge{display:inline-block;background:#d1fae5;color:#065f46;border-radius:50px;padding:3px 10px;font-size:11px;font-weight:900;margin-bottom:10px;}
+.q-type-badge.sub-badge{background:#fee2e2;color:#991b1b;}
+.q-num{font-size:11px;font-weight:800;color:var(--text-hint);float:right;}
+.q-text{font-size:17px;font-weight:800;color:var(--text);line-height:1.5;margin-bottom:10px;}
+.q-problem{font-size:22px;font-weight:900;color:var(--blue);letter-spacing:1px;}
+.hint-link{color:var(--yellow-border);font-size:12px;font-weight:800;cursor:pointer;text-decoration:none;display:flex;align-items:center;gap:4px;margin-top:8px;}
+.mcq-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;}
+.mcq-btn{padding:16px;border-radius:14px;border:2px solid var(--border);background:var(--white);font-size:18px;font-weight:900;color:var(--text);cursor:pointer;font-family:'Nunito',sans-serif;transition:.12s;text-align:center;}
+.mcq-btn:hover{border-color:var(--blue);background:var(--blue-light);}
+.mcq-btn.mcq-correct{background:var(--green-bg);border-color:var(--green);color:var(--green-dark);}
+.mcq-btn.mcq-wrong{background:var(--red-bg);border-color:var(--red);}
+.simulator-expander{background:var(--white);border:1.5px solid var(--border);border-radius:14px;overflow:hidden;width:100%;}
+.expander-header{padding:12px 16px;display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;font-weight:800;color:var(--text-dim);}
+.expander-body{display:none;border-top:1.5px solid var(--border);}
+.expander-body.open{display:block;}
+
+/* ── RESPONSIVE ── */
+@media(max-width:520px){
+  :root{--cell:56px;--cell-sm:48px;}
+  .dcell{font-size:24px;}
+  .sub-dcell{font-size:22px;}
+  .cbtn{width:56px;height:56px;font-size:22px;}
+  .add-align-grid{grid-template-columns:repeat(5,var(--cell));}
+}
+@keyframes popUp{from{opacity:0;transform:translateY(8px) scale(.7)}to{opacity:1;transform:scale(1)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@keyframes bounce{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+.anim-pop{animation:popUp .25s cubic-bezier(.34,1.56,.64,1);}
+.anim-bounce{animation:bounce .35s ease;}
+.anim-shake{animation:shake .35s ease;}
+</style>
+</head>
+<body>
+
+<h2 class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">Grade 4 Maths – Addition and Subtraction Simulator</h2>
+
+<!-- TOP NAV -->
+<nav class="top-nav">
+  <button class="nav-tab active" id="navLearn" onclick="switchMain('learn')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+    Learn
+  </button>
+  <button class="nav-tab" id="navPractice" onclick="switchMain('practice')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+    Practice
+  </button>
+</nav>
+
+<!-- LEARN PAGE -->
+<div class="tab-page active" id="pageLearn">
+  <div class="sub-tabs">
+    <button class="sub-tab active" id="subAdd" onclick="switchSub('add')">+ Addition</button>
+    <button class="sub-tab" id="subSub" onclick="switchSub('sub')">− Subtraction</button>
+  </div>
+
+  <!-- ADDITION SIM -->
+  <div class="sim-card" id="addSimCard">
+    <div class="sim-header">
+      <span style="font-size:18px;">➕</span>
+      <span class="sim-title">Column Addition</span>
+      <span class="problem-chip" id="addChip"></span>
+    </div>
+    <div class="add-body" id="addBody"></div>
+    <div class="sim-bottom" id="addBottom"></div>
+  </div>
+
+  <!-- SUBTRACTION SIM -->
+  <div class="sim-card" id="subSimCard" style="display:none;">
+    <div class="sim-header">
+      <span style="font-size:18px;">➖</span>
+      <span class="sim-title">Column Subtraction</span>
+      <span class="problem-chip" id="subChip"></span>
+    </div>
+    <div class="sub-body" id="subBody">
+      <div id="subTop"></div>
+    </div>
+    <div class="sim-bottom" id="subBottom"></div>
+  </div>
+</div>
+
+<!-- PRACTICE PAGE -->
+<div class="tab-page" id="pagePractice">
+  <div class="practice-header">
+    <div class="level-bar">
+      <div class="level-info">
+        <div class="level-dot">🌱</div>
+        <div>
+          <div class="level-text">Starter</div>
+          <div class="level-sub">3 correct to reach Calculator</div>
+        </div>
+      </div>
+      <div class="score-badge">⭐ <span id="scoreDisplay">0</span>/3</div>
+    </div>
+  </div>
+
+  <div class="q-card" id="qCard"></div>
+  <div class="mcq-grid" id="mcqGrid"></div>
+
+  <!-- Simulator expander for practice -->
+  <div class="simulator-expander" id="practiceExpander">
+    <div class="expander-header" onclick="toggleExpander()">
+      🔧 <span id="expanderLabel">Work it out — Simulator</span>
+      <span id="expanderArrow" style="margin-left:auto;">▼</span>
+    </div>
+    <div class="expander-body" id="expanderBody"></div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  HELPERS
+// ═══════════════════════════════════════════════════════
+function rand(a,b){return Math.floor(Math.random()*(b-a+1))+a;}
+function shuffle(a){let r=[...a];for(let i=r.length-1;i>0;i--){const j=rand(0,i);[r[i],r[j]]=[r[j],r[i]];}return r;}
+function digits4(n){const s=String(Math.abs(n)).padStart(4,'0');return[+s[0],+s[1],+s[2],+s[3]];}
+
+// ═══════════════════════════════════════════════════════
+//  MAIN TAB SWITCHING
+// ═══════════════════════════════════════════════════════
+let currentMain='learn';
+function switchMain(tab){
+  currentMain=tab;
+  document.getElementById('pageLearn').classList.toggle('active',tab==='learn');
+  document.getElementById('pagePractice').classList.toggle('active',tab==='practice');
+  document.getElementById('navLearn').classList.toggle('active',tab==='learn');
+  document.getElementById('navPractice').classList.toggle('active',tab==='practice');
+  if(tab==='practice') initPractice();
+}
+
+let currentSub='add';
+function switchSub(s){
+  currentSub=s;
+  document.getElementById('subAdd').classList.toggle('active',s==='add');
+  document.getElementById('subSub').classList.toggle('active',s==='sub');
+  document.getElementById('addSimCard').style.display=s==='add'?'':'none';
+  document.getElementById('subSimCard').style.display=s==='sub'?'':'none';
+}
+
+// ═══════════════════════════════════════════════════════
+//  ADDITION SIMULATOR (4-digit, keypad input)
+// ═══════════════════════════════════════════════════════
+let addState={};
+const COL_NAMES_ADD=['Thousands','Hundreds','Tens','Ones'];
+
+function newAddProblem(){
+  let a,b;
+  do{a=rand(1001,9999);b=rand(1001,9999);}while(a+b>9999);
+  const da=digits4(a), db=digits4(b);
+  addState={
+    a,b,da,db,
+    carries:[0,0,0,0,0], // carries[i] = carry into col i (from col i+1), index 0=thousands, 4=overflow
+    answers:[null,null,null,null],
+    overflow:null,
+    phase:'ones', // ones -> tens -> hundreds -> thousands -> done
+    input:'',
+    feedback:null
+  };
+  renderAdd();
+}
+
+function addPhaseCol(){return{ones:3,tens:2,hundreds:1,thousands:0}[addState.phase];}
+
+function renderAdd(){
+  const s=addState;
+  const body=document.getElementById('addBody');
+  const bot=document.getElementById('addBottom');
+  const chip=document.getElementById('addChip');
+  const pIdx=addPhaseCol();
+  chip.textContent=s.a+' + '+s.b;
+  const colLabel=COL_NAMES_ADD;
+  let h='';
+  h+=`<div class="add-grid-wrap">`;
+  h+=`<div class="op-sign">+</div>`;
+  h+=`<div class="add-align-grid">`;
+  // Row: labels (col1=overflow blank, col2-5 = place names, explicit grid-column per cell)
+  h+=`<div class="ag-cell ag-label ag-col-ov"></div>`;
+  for(let i=0;i<4;i++) h+=`<div class="ag-cell ag-label ag-col-${i}${i===pIdx&&s.phase!=='done'?' active-col':''}">${colLabel[i]}</div>`;
+  // Row: carries
+  h+=`<div class="ag-cell ag-carry ag-col-ov"></div>`;
+  for(let i=0;i<4;i++){const cv=s.carries[i];h+=`<div class="ag-cell ag-carry ag-col-${i}"><div class="carry-slot-add${cv>0?' visible anim-pop':''}">${cv>0?cv:''}</div></div>`;}
+  // Row: top digits
+  h+=`<div class="ag-cell ag-digit ag-col-ov"></div>`;
+  for(let i=0;i<4;i++){const hl=i===pIdx&&s.phase!=='done';h+=`<div class="ag-cell ag-digit ag-col-${i}"><div class="dcell${hl?' hl':''}">${s.da[i]}</div></div>`;}
+  // Row: bottom digits
+  h+=`<div class="ag-cell ag-digit ag-col-ov"></div>`;
+  for(let i=0;i<4;i++){const hl=i===pIdx&&s.phase!=='done';h+=`<div class="ag-cell ag-digit ag-col-${i}"><div class="dcell${hl?' hl':''}">${s.db[i]}</div></div>`;}
+  // Sep line spanning all 5 cols
+  h+=`<div class="ag-sep-row"><div class="sep-line-add"></div></div>`;
+  // Row: answer (col1=overflow)
+  const ovCls=s.overflow!==null?'dcell overflow-filled anim-bounce':'dcell ag-ov-hidden';
+  h+=`<div class="ag-cell ag-digit ag-col-ov"><div class="${ovCls}">${s.overflow!==null?s.overflow:''}</div></div>`;
+  for(let i=0;i<4;i++){let cls='dcell';if(s.answers[i]!==null)cls+=' ans-filled';else if(i===pIdx&&s.phase!=='done')cls+=' ans-empty';h+=`<div class="ag-cell ag-digit ag-col-${i}"><div class="${cls}">${s.answers[i]!==null?s.answers[i]:''}</div></div>`;}
+  // Row: triangle indicators
+  h+=`<div class="ag-cell ag-tri ag-col-ov"></div>`;
+  for(let i=0;i<4;i++) h+=`<div class="ag-cell ag-tri ag-col-${i}"><div class="tri-add${i===pIdx&&s.phase!=='done'?' show':''}"></div></div>`;
+  h+=`</div></div>`;
+  body.innerHTML=h;
+
+  let bh='';
+  if(s.phase==='done'){
+    bh+=`<div class="success-box anim-pop">🎉 Brilliant! ${s.a} + ${s.b} = ${s.a+s.b}</div>`;
+    bh+=`<button class="new-btn" onclick="newAddProblem()">Next Problem →</button>`;
+  } else {
+    const col=pIdx;
+    const carry=s.carries[col];
+    const da=s.da[col], db=s.db[col];
+    const labelParts=[]; if(carry>0) labelParts.push(carry); labelParts.push(da); labelParts.push(db);
+    const eqLabel=labelParts.join(' + ')+' =';
+    bh+=`<div class="eq-hint">Add the ${COL_NAMES_ADD[col].toLowerCase()} column</div>`;
+    bh+=`<div class="eq-bar${s.feedback==='wrong'?' anim-shake':''}" id="addEqBar">`;
+    bh+=`<span class="eq-label-pill">${eqLabel}</span>`;
+    bh+=`<span class="eq-input-txt" id="addEqTxt">${s.input}</span>`;
+    bh+=`<button class="sub-btn-eq" onclick="checkAddAnswer()">Submit</button>`;
+    bh+=`</div>`;
+    bh+=`<div class="keypad">`;
+    for(let v=1;v<=9;v++) bh+=`<button class="kbtn" onclick="addKey('${v}')">${v}</button>`;
+    bh+=`<button class="kbtn" onclick="addKey('0')">0</button>`;
+    bh+=`<button class="kbtn back" onclick="addKey('back')">⌫</button>`;
+    bh+=`</div>`;
+    if(s.feedback==='wrong') bh+=`<div class="fb-wrong anim-pop">✗ Try again!</div>`;
+  }
+  bot.innerHTML=bh;
+}
+
+function addKey(v){
+  const s=addState;
+  if(s.phase==='done') return;
+  if(v==='back') s.input=s.input.slice(0,-1);
+  else if(s.input.length<2) s.input+=v;
+  document.getElementById('addEqTxt').textContent=s.input;
+}
+
+function checkAddAnswer(){
+  const s=addState;
+  if(!s.input) return;
+  const val=parseInt(s.input,10);
+  const col=addPhaseCol();
+  const carry=s.carries[col];
+  const sum=s.da[col]+s.db[col]+carry;
+  const digit=sum%10;
+  const newCarry=Math.floor(sum/10);
+
+  const isDigitCorrect=(val===digit);
+  const isFullCorrect=(val===sum&&sum>=10)||(val===sum&&sum<10);
+
+  if(isDigitCorrect||isFullCorrect){
+    s.answers[col]=digit;
+    if(newCarry>0&&col>0){
+      s.carries[col-1]=(s.carries[col-1]||0)+newCarry;
+    } else if(newCarry>0&&col===0){
+      s.overflow=newCarry;
+    }
+    s.feedback='correct';
+    s.input='';
+    renderAdd();
+    setTimeout(()=>{
+      s.feedback=null;
+      const phases=['thousands','hundreds','tens','ones'];
+      const curIdx=phases.indexOf(s.phase);
+      if(curIdx>0) s.phase=phases[curIdx-1];
+      else s.phase='done';
+      renderAdd();
+    },650);
+  } else {
+    s.feedback='wrong';
+    s.input='';
+    renderAdd();
+    setTimeout(()=>{s.feedback=null;renderAdd();},800);
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  SUBTRACTION SIMULATOR (4-digit, choice buttons)
+// ═══════════════════════════════════════════════════════
+let subState={};
+const COL_NAMES_SUB=['Thousands','Hundreds','Tens','Ones'];
+
+function newSubProblem(){
+  let top,bot;
+  do{top=rand(1010,9990);bot=rand(101,top-10);}while(top-bot<10);
+  subState={
+    top,bot,ans:top-bot,
+    col:3,done:false,
+    lentFrom:{0:false,1:false,2:false,3:false},
+    addedTo:{0:0,1:0,2:0,3:0},
+    regrouped:{0:false,1:false,2:false,3:false},
+    answers:{0:null,1:null,2:null,3:null},
+    feedback:null,wrongBtn:null,
+    choices:[]
+  };
+  subState.choices=makeSubChoices(3);
+  renderSub();
+}
+
+function getEffTopSub(c){
+  const d=digits4(subState.top);
+  let v=d[c];
+  if(subState.lentFrom[c]) v-=1;
+  v+=subState.addedTo[c];
+  return v;
+}
+function getEffBotSub(c){return digits4(subState.bot)[c];}
+function needsRegroup(c){return getEffTopSub(c)<getEffBotSub(c);}
+function showRegroupBtn(){const c=subState.col;return c>=0&&needsRegroup(c)&&!subState.regrouped[c];}
+function canAnswerSub(){const c=subState.col;return c>=0&&(!needsRegroup(c)||subState.regrouped[c]);}
+
+function makeSubChoices(c){
+  const correct=getEffTopSub(c)-getEffBotSub(c);
+  const set=new Set([correct]);
+  let tries=0;
+  while(set.size<4&&tries<50){
+    const v=correct+rand(-4,4);
+    if(v>=0&&v<=18&&v!==correct) set.add(v);
+    tries++;
+  }
+  while(set.size<4) set.add((correct+set.size)%19);
+  return shuffle([...set].slice(0,4));
+}
+
+function renderSub(){
+  const s=subState;
+  const topEl=document.getElementById('subTop');
+  const bot=document.getElementById('subBottom');
+  const chip=document.getElementById('subChip');
+  const c=s.col;
+  const td=digits4(s.top);
+  const bd=digits4(s.bot);
+  chip.textContent=s.top+' − '+s.bot;
+
+  let h='';
+  // Column labels
+  h+=`<div class="col-labels-sub">`;
+  h+=`<div class="cl-sp"></div>`;
+  for(let i=0;i<4;i++) h+=`<div class="cl-sub${i===c&&!s.done?' active-col':''}">${COL_NAMES_SUB[i].substring(0,s.top>=1000?3:10)}</div>`;
+  h+=`</div>`;
+
+  h+=`<div class="sub-grid-card">`;
+
+  // Borrow zone row
+  h+=`<div class="sub-row"><div style="width:40px;"></div>`;
+  for(let i=0;i<4;i++){
+    h+=`<div class="sub-dcol"><div class="borrow-zone">`;
+    const lent=s.lentFrom[i];
+    const added=s.addedTo[i];
+    if(lent) h+=`<span class="bz-old">${td[i]}</span><span class="bz-new anim-pop">${td[i]-1}</span>`;
+    if(added>0) h+=`<span class="bz-plus anim-pop">+${added}</span>`;
+    h+=`</div></div>`;
+  }
+  h+=`</div>`;
+
+  // Top digits
+  h+=`<div class="sub-row"><div style="width:40px;"></div>`;
+  for(let i=0;i<4;i++){
+    const isActive=i===c&&!s.done;
+    const crossed=s.lentFrom[i];
+    const hasAdd=s.addedTo[i]>0;
+    let cls='sub-dcell'+(isActive?' s-active':'');
+    let disp=hasAdd?`<span style="color:#d97706;">${getEffTopSub(i)}</span>`:
+              crossed?`<span style="color:#94a3b8;text-decoration:line-through;">${td[i]}</span>`:
+              `${td[i]}`;
+    h+=`<div class="sub-dcol"><div class="${cls}">${disp}</div></div>`;
+  }
+  h+=`</div>`;
+
+  // Bottom digits
+  h+=`<div class="sub-row" style="margin-top:4px;"><div class="sub-op">−</div>`;
+  for(let i=0;i<4;i++){
+    const isActive=i===c&&!s.done;
+    h+=`<div class="sub-dcol"><div class="sub-dcell${isActive?' s-active':''}">${bd[i]}</div></div>`;
+  }
+  h+=`</div>`;
+
+  // Sep
+  h+=`<div class="sub-sep"></div>`;
+
+  // Answer row
+  h+=`<div class="sub-row"><div style="width:40px;"></div>`;
+  for(let i=0;i<4;i++){
+    const filled=s.answers[i]!==null;
+    const isActive=i===c&&!s.done&&!filled;
+    h+=`<div class="sub-dcol"><div class="sub-dcell${filled?' s-ans-filled':isActive?' s-ans-empty':''}">${filled?s.answers[i]:''}</div></div>`;
+  }
+  h+=`</div>`;
+
+  // Arrow row
+  h+=`<div class="sub-arrow-row"><div style="width:40px;"></div>`;
+  for(let i=0;i<4;i++) h+=`<div class="sub-acol">${i===c&&!s.done?'↑':''}</div>`;
+  h+=`</div>`;
+
+  h+=`</div>`;
+  topEl.innerHTML=h;
+
+  // Bottom
+  let bh='';
+  if(s.done){
+    bh+=`<div class="success-box anim-pop">🎉 Brilliant! ${s.top} − ${s.bot} = ${s.ans}</div>`;
+    bh+=`<button class="new-btn" onclick="newSubProblem()">Next Problem →</button>`;
+  } else if(showRegroupBtn()){
+    bh+=`<div class="eq-hint">Regroup first!</div>`;
+    bh+=`<div class="rg-warning">⚠ ${getEffTopSub(c)} &lt; ${getEffBotSub(c)} — borrow from the ${COL_NAMES_SUB[c-1].toLowerCase()}</div>`;
+    bh+=`<div class="eq-display regroup">${getEffTopSub(c)} − ${getEffBotSub(c)} = ?</div>`;
+    bh+=`<button class="rg-btn" onclick="doRegroup()">↺ Regroup</button>`;
+    bh+=`<div class="step-tip">Borrow 1 from the ${COL_NAMES_SUB[c-1].toLowerCase()} column</div>`;
+  } else {
+    bh+=`<div class="eq-hint">What is the answer?</div>`;
+    bh+=`<div class="eq-display">${getEffTopSub(c)} − ${getEffBotSub(c)} = ?</div>`;
+    bh+=`<div class="choices">`;
+    s.choices.forEach(v=>{
+      const isCorrectPicked=s.feedback==='correct'&&s.answers[c]===v;
+      const isWrong=s.wrongBtn===v;
+      bh+=`<button class="cbtn${isCorrectPicked?' c-correct':isWrong?' c-wrong':''}" onclick="doSubAnswer(${v})" ${s.feedback==='correct'?'disabled':''}>${v}</button>`;
+    });
+    bh+=`</div>`;
+    if(s.feedback==='correct') bh+=`<div class="fb-ok anim-pop">✓ Correct!</div>`;
+    bh+=`<div class="step-tip">${c===3?'Start with the ones column':'Now solve the '+COL_NAMES_SUB[c].toLowerCase()+' column'}</div>`;
+  }
+  bot.innerHTML=bh;
+}
+
+function doRegroup(){
+  const s=subState;
+  const left=s.col-1;
+  if(left<0) return;
+  s.lentFrom[left]=true;
+  s.addedTo[s.col]+=10;
+  s.regrouped[s.col]=true;
+  s.choices=makeSubChoices(s.col);
+  renderSub();
+}
+
+function doSubAnswer(val){
+  const s=subState;
+  const correct=getEffTopSub(s.col)-getEffBotSub(s.col);
+  if(val===correct){
+    s.answers[s.col]=val;
+    s.feedback='correct';
+    renderSub();
+    setTimeout(()=>{
+      s.feedback=null;
+      if(s.col===0) s.done=true;
+      else{s.col--;s.choices=makeSubChoices(s.col);}
+      renderSub();
+    },650);
+  } else {
+    s.wrongBtn=val;
+    s.feedback='wrong';
+    renderSub();
+    setTimeout(()=>{s.feedback=null;s.wrongBtn=null;renderSub();},500);
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  PRACTICE TAB
+// ═══════════════════════════════════════════════════════
+let practiceScore=0;
+let practiceQ=null;
+let practiceAnswered=false;
+let expanderOpen=false;
+let practiceSimType='add';
+
+const WORD_PROBLEMS=[
+  {type:'add',template:(a,b)=>({
+    text:`A school library has ${a.toLocaleString()} books. They bought ${b.toLocaleString()} more books. How many books are there now?`,
+    a,b,ans:a+b
+  })},
+  {type:'add',template:(a,b)=>({
+    text:`Riya collected ${a.toLocaleString()} stickers. Her friend gave her ${b.toLocaleString()} more. How many stickers does she have altogether?`,
+    a,b,ans:a+b
+  })},
+  {type:'add',template:(a,b)=>({
+    text:`A factory made ${a.toLocaleString()} toy cars in the morning and ${b.toLocaleString()} in the afternoon. What is the total number of toy cars made?`,
+    a,b,ans:a+b
+  })},
+  {type:'add',template:(a,b)=>({
+    text:`A sports stadium has ${a.toLocaleString()} seats on the lower deck and ${b.toLocaleString()} on the upper deck. How many seats are there in total?`,
+    a,b,ans:a+b
+  })},
+  {type:'sub',template:(a,b)=>({
+    text:`A farm harvested ${a.toLocaleString()} apples. They sold ${b.toLocaleString()} at the market. How many apples are left?`,
+    a,b,ans:a-b
+  })},
+  {type:'sub',template:(a,b)=>({
+    text:`A town had ${a.toLocaleString()} residents. After some families moved away, there were ${b.toLocaleString()} fewer people. How many residents are there now?`,
+    a,b,ans:a-b
+  })},
+  {type:'sub',template:(a,b)=>({
+    text:`A shop had ${a.toLocaleString()} bottles of water. By the end of the day, ${b.toLocaleString()} had been sold. How many are left?`,
+    a,b,ans:a-b
+  })},
+  {type:'sub',template:(a,b)=>({
+    text:`Arjun saved ₹${a.toLocaleString()}. He spent ₹${b.toLocaleString()} on a bicycle. How much money does he have left?`,
+    a,b,ans:a-b
+  })},
+];
+
+function generatePracticeQ(){
+  const template=WORD_PROBLEMS[rand(0,WORD_PROBLEMS.length-1)];
+  if(template.type==='add'){
+    let a,b;
+    do{a=rand(1001,7999);b=rand(1001,9999-a);}while(a+b>9999);
+    return{...template.template(a,b),type:'add'};
+  } else {
+    let a,b;
+    do{a=rand(2001,9999);b=rand(101,a-10);}while(a-b<10);
+    return{...template.template(a,b),type:'sub'};
+  }
+}
+
+function makeMCQ(ans,isAdd){
+  const set=new Set([ans]);
+  let tries=0;
+  while(set.size<4&&tries<60){
+    const delta=rand(1,200);
+    const sign=Math.random()<0.5?1:-1;
+    const v=ans+delta*sign;
+    if(v>0&&v!==ans) set.add(v);
+    tries++;
+  }
+  return shuffle([...set].slice(0,4));
+}
+
+function initPractice(){
+  if(practiceQ) return;
+  nextPracticeQ();
+}
+
+function nextPracticeQ(){
+  practiceQ=generatePracticeQ();
+  practiceAnswered=false;
+  expanderOpen=false;
+  practiceSimType=practiceQ.type;
+  renderPractice();
+  // init the expander simulator
+  initExpanderSim();
+}
+
+function renderPractice(){
+  const q=practiceQ;
+  const qCard=document.getElementById('qCard');
+  const mcqGrid=document.getElementById('mcqGrid');
+  document.getElementById('scoreDisplay').textContent=practiceScore+'/3';
+
+  // Q Card
+  let h='';
+  const badge=q.type==='add'?'<span class="q-type-badge">ADDITION</span>':'<span class="q-type-badge sub-badge">SUBTRACTION</span>';
+  h+=badge;
+  h+=`<div class="q-text">${q.text}</div>`;
+  h+=`<div class="q-problem">${q.a.toLocaleString()} ${q.type==='add'?'+':'−'} ${q.b.toLocaleString()} = ?</div>`;
+  if(!practiceAnswered) h+=`<a class="hint-link" onclick="toggleExpander()">❓ Need a hint? Use the simulator</a>`;
+  qCard.innerHTML=h;
+
+  // MCQ
+  const opts=makeMCQ(q.ans,q.type==='add');
+  let mg='';
+  opts.forEach(v=>{
+    let cls='mcq-btn';
+    if(practiceAnswered){
+      if(v===q.ans) cls+=' mcq-correct';
+    }
+    mg+=`<button class="${cls}" onclick="checkPracticeAnswer(${v})" ${practiceAnswered?'disabled':''}>${v.toLocaleString()}</button>`;
+  });
+  mcqGrid.innerHTML=mg;
+}
+
+function checkPracticeAnswer(val){
+  if(practiceAnswered) return;
+  practiceAnswered=true;
+  const q=practiceQ;
+  if(val===q.ans){
+    practiceScore=Math.min(practiceScore+1,3);
+  }
+  renderPractice();
+  // show next button after a moment
+  setTimeout(()=>{
+    const mcqGrid=document.getElementById('mcqGrid');
+    const correctMsg=val===q.ans?
+      `<div style="width:100%;background:#d1fae5;border:1.5px solid #6ee7b7;border-radius:14px;padding:12px;text-align:center;font-size:15px;font-weight:900;color:#065f46;">🎉 Correct! ${q.a.toLocaleString()} ${q.type==='add'?'+':'−'} ${q.b.toLocaleString()} = ${q.ans.toLocaleString()}</div>`:
+      `<div style="width:100%;background:#fee2e2;border:1.5px solid #fca5a5;border-radius:14px;padding:12px;text-align:center;font-size:15px;font-weight:900;color:#991b1b;">The answer was ${q.ans.toLocaleString()}. Keep going!</div>`;
+    mcqGrid.innerHTML+=correctMsg;
+    mcqGrid.innerHTML+=`<button onclick="nextPracticeQ()" style="width:100%;background:var(--blue);border:none;border-radius:50px;color:#fff;font-size:14px;font-weight:900;padding:13px;cursor:pointer;font-family:'Nunito',sans-serif;margin-top:4px;">Next Question →</button>`;
+  },400);
+}
+
+function toggleExpander(){
+  expanderOpen=!expanderOpen;
+  document.getElementById('expanderBody').classList.toggle('open',expanderOpen);
+  document.getElementById('expanderArrow').textContent=expanderOpen?'▲':'▼';
+}
+
+function initExpanderSim(){
+  const body=document.getElementById('expanderBody');
+  const q=practiceQ;
+  if(q.type==='add'){
+    document.getElementById('expanderLabel').textContent='Work it out — Addition Simulator';
+    body.innerHTML=`
+      <div>
+        <div class="sim-header" style="border:none;padding-bottom:0;">
+          <span class="sim-title" style="font-size:13px;">Solving: ${q.a.toLocaleString()} + ${q.b.toLocaleString()}</span>
+        </div>
+        <div class="add-body" id="pAddBody"></div>
+        <div class="sim-bottom" id="pAddBottom"></div>
+      </div>`;
+    initPracticeAdd(q.a,q.b);
+  } else {
+    document.getElementById('expanderLabel').textContent='Work it out — Subtraction Simulator';
+    body.innerHTML=`
+      <div>
+        <div class="sim-header" style="border:none;padding-bottom:0;">
+          <span class="sim-title" style="font-size:13px;">Solving: ${q.a.toLocaleString()} − ${q.b.toLocaleString()}</span>
+        </div>
+        <div class="sub-body" id="pSubBody"><div id="pSubTop"></div></div>
+        <div class="sim-bottom" id="pSubBottom"></div>
+      </div>`;
+    initPracticeSub(q.a,q.b);
+  }
+}
+
+// Practice Addition (re-uses same logic, different element IDs with prefix p)
+let pAddState={};
+function initPracticeAdd(a,b){
+  const da=digits4(a),db=digits4(b);
+  pAddState={a,b,da,db,carries:[0,0,0,0,0],answers:[null,null,null,null],overflow:null,phase:'ones',input:'',feedback:null,prefix:'p'};
+  renderPracticeAdd();
+}
+function pAddPhaseCol(){return{ones:3,tens:2,hundreds:1,thousands:0}[pAddState.phase];}
+function renderPracticeAdd(){
+  const s=pAddState;
+  const body=document.getElementById('pAddBody');
+  const bot=document.getElementById('pAddBottom');
+  if(!body||!bot) return;
+  const pIdx=pAddPhaseCol();
+  let h='';
+  h+=`<div class="add-grid-wrap"><div class="op-sign">+</div><div class="add-align-grid">`;
+  h+=`<div class="ag-cell ag-label ag-col-ov"></div>`;
+  for(let i=0;i<4;i++) h+=`<div class="ag-cell ag-label ag-col-${i}${i===pIdx&&s.phase!=='done'?' active-col':''}">${COL_NAMES_ADD[i]}</div>`;
+  h+=`<div class="ag-cell ag-carry ag-col-ov"></div>`;
+  for(let i=0;i<4;i++){const cv=s.carries[i];h+=`<div class="ag-cell ag-carry ag-col-${i}"><div class="carry-slot-add${cv>0?' visible':''}">${cv>0?cv:''}</div></div>`;}
+  h+=`<div class="ag-cell ag-digit ag-col-ov"></div>`;
+  for(let i=0;i<4;i++){const hl=i===pIdx&&s.phase!=='done';h+=`<div class="ag-cell ag-digit ag-col-${i}"><div class="dcell${hl?' hl':''}">${s.da[i]}</div></div>`;}
+  h+=`<div class="ag-cell ag-digit ag-col-ov"></div>`;
+  for(let i=0;i<4;i++){const hl=i===pIdx&&s.phase!=='done';h+=`<div class="ag-cell ag-digit ag-col-${i}"><div class="dcell${hl?' hl':''}">${s.db[i]}</div></div>`;}
+  h+=`<div class="ag-sep-row"><div class="sep-line-add"></div></div>`;
+  const ovCls2=s.overflow!==null?'dcell overflow-filled':'dcell ag-ov-hidden';
+  h+=`<div class="ag-cell ag-digit ag-col-ov"><div class="${ovCls2}">${s.overflow!==null?s.overflow:''}</div></div>`;
+  for(let i=0;i<4;i++){let cls='dcell';if(s.answers[i]!==null)cls+=' ans-filled';else if(i===pIdx&&s.phase!=='done')cls+=' ans-empty';h+=`<div class="ag-cell ag-digit ag-col-${i}"><div class="${cls}">${s.answers[i]!==null?s.answers[i]:''}</div></div>`;}
+  h+=`<div class="ag-cell ag-tri ag-col-ov"></div>`;
+  for(let i=0;i<4;i++) h+=`<div class="ag-cell ag-tri ag-col-${i}"><div class="tri-add${i===pIdx&&s.phase!=='done'?' show':''}"></div></div>`;
+  h+=`</div></div>`;
+  body.innerHTML=h;
+  let bh='';
+  if(s.phase==='done'){
+    bh+=`<div class="success-box anim-pop">🎉 ${s.a}+${s.b}=${s.a+s.b} — now pick your answer above!</div>`;
+  } else {
+    const col=pIdx,carry=s.carries[col],da=s.da[col],db=s.db[col];
+    const labelParts=[];if(carry>0)labelParts.push(carry);labelParts.push(da);labelParts.push(db);
+    bh+=`<div class="eq-hint">Add the ${COL_NAMES_ADD[col].toLowerCase()} column</div>`;
+    bh+=`<div class="eq-bar" id="pAddEqBar"><span class="eq-label-pill">${labelParts.join(' + ')} =</span><span class="eq-input-txt" id="pAddEqTxt">${s.input}</span><button class="sub-btn-eq" onclick="checkPracticeAddAns()">Submit</button></div>`;
+    bh+=`<div class="keypad">`;
+    for(let v=1;v<=9;v++) bh+=`<button class="kbtn" onclick="pAddKey('${v}')">${v}</button>`;
+    bh+=`<button class="kbtn" onclick="pAddKey('0')">0</button><button class="kbtn back" onclick="pAddKey('back')">⌫</button></div>`;
+    if(s.feedback==='wrong') bh+=`<div class="fb-wrong anim-pop">✗ Try again!</div>`;
+  }
+  bot.innerHTML=bh;
+}
+function pAddKey(v){if(pAddState.phase==='done')return;if(v==='back')pAddState.input=pAddState.input.slice(0,-1);else if(pAddState.input.length<2)pAddState.input+=v;const el=document.getElementById('pAddEqTxt');if(el)el.textContent=pAddState.input;}
+function checkPracticeAddAns(){
+  const s=pAddState;if(!s.input)return;
+  const val=parseInt(s.input,10);
+  const col=pAddPhaseCol();
+  const carry=s.carries[col],sum=s.da[col]+s.db[col]+carry,digit=sum%10,newCarry=Math.floor(sum/10);
+  if(val===digit||(val===sum&&sum>=10)||(val===sum&&sum<10)){
+    s.answers[col]=digit;
+    if(newCarry>0&&col>0) s.carries[col-1]=(s.carries[col-1]||0)+newCarry;
+    else if(newCarry>0&&col===0) s.overflow=newCarry;
+    s.feedback='correct';s.input='';renderPracticeAdd();
+    setTimeout(()=>{s.feedback=null;const phases=['thousands','hundreds','tens','ones'];const ci=phases.indexOf(s.phase);if(ci>0)s.phase=phases[ci-1];else s.phase='done';renderPracticeAdd();},650);
+  } else {s.feedback='wrong';s.input='';renderPracticeAdd();setTimeout(()=>{s.feedback=null;renderPracticeAdd();},800);}
+}
+
+// Practice Subtraction
+let pSubState={};
+function initPracticeSub(top,bot){
+  pSubState={top,bot,ans:top-bot,col:3,done:false,lentFrom:{0:false,1:false,2:false,3:false},addedTo:{0:0,1:0,2:0,3:0},regrouped:{0:false,1:false,2:false,3:false},answers:{0:null,1:null,2:null,3:null},feedback:null,wrongBtn:null,choices:[]};
+  pSubState.choices=makePSubChoices(3);
+  renderPracticeSub();
+}
+function getPEffTop(c){const d=digits4(pSubState.top);let v=d[c];if(pSubState.lentFrom[c])v-=1;v+=pSubState.addedTo[c];return v;}
+function getPEffBot(c){return digits4(pSubState.bot)[c];}
+function pNeedsRegroup(c){return getPEffTop(c)<getPEffBot(c);}
+function makePSubChoices(c){
+  const correct=getPEffTop(c)-getPEffBot(c);
+  const set=new Set([correct]);let tries=0;
+  while(set.size<4&&tries<50){const v=correct+rand(-4,4);if(v>=0&&v<=18&&v!==correct)set.add(v);tries++;}
+  while(set.size<4)set.add((correct+set.size)%19);
+  return shuffle([...set].slice(0,4));
+}
+function renderPracticeSub(){
+  const s=pSubState;
+  const topEl=document.getElementById('pSubTop');
+  const bot=document.getElementById('pSubBottom');
+  if(!topEl||!bot)return;
+  const c=s.col,td=digits4(s.top),bd=digits4(s.bot);
+  let h='';
+  h+=`<div class="col-labels-sub"><div class="cl-sp"></div>`;
+  for(let i=0;i<4;i++)h+=`<div class="cl-sub${i===c&&!s.done?' active-col':''}">${COL_NAMES_SUB[i].substring(0,3)}</div>`;
+  h+=`</div><div class="sub-grid-card">`;
+  h+=`<div class="sub-row"><div style="width:40px;"></div>`;
+  for(let i=0;i<4;i++){h+=`<div class="sub-dcol"><div class="borrow-zone">`;if(s.lentFrom[i])h+=`<span class="bz-old">${td[i]}</span><span class="bz-new">${td[i]-1}</span>`;if(s.addedTo[i]>0)h+=`<span class="bz-plus">+${s.addedTo[i]}</span>`;h+=`</div></div>`;}
+  h+=`</div><div class="sub-row"><div style="width:40px;"></div>`;
+  for(let i=0;i<4;i++){const isA=i===c&&!s.done,cross=s.lentFrom[i],hasA=s.addedTo[i]>0;let cls='sub-dcell'+(isA?' s-active':'');let disp=hasA?`<span style="color:#d97706;">${getPEffTop(i)}</span>`:cross?`<span style="color:#94a3b8;text-decoration:line-through;">${td[i]}</span>`:`${td[i]}`;h+=`<div class="sub-dcol"><div class="${cls}">${disp}</div></div>`;}
+  h+=`</div><div class="sub-row" style="margin-top:4px;"><div class="sub-op">−</div>`;
+  for(let i=0;i<4;i++){const isA=i===c&&!s.done;h+=`<div class="sub-dcol"><div class="sub-dcell${isA?' s-active':''}">${bd[i]}</div></div>`;}
+  h+=`</div><div class="sub-sep"></div><div class="sub-row"><div style="width:40px;"></div>`;
+  for(let i=0;i<4;i++){const filled=s.answers[i]!==null,isA=i===c&&!s.done&&!filled;h+=`<div class="sub-dcol"><div class="sub-dcell${filled?' s-ans-filled':isA?' s-ans-empty':''}">${filled?s.answers[i]:''}</div></div>`;}
+  h+=`</div><div class="sub-arrow-row"><div style="width:40px;"></div>`;
+  for(let i=0;i<4;i++)h+=`<div class="sub-acol">${i===c&&!s.done?'↑':''}</div>`;
+  h+=`</div></div>`;
+  topEl.innerHTML=h;
+
+  let bh='';
+  if(s.done){
+    bh+=`<div class="success-box anim-pop">🎉 ${s.top}−${s.bot}=${s.ans} — now pick your answer above!</div>`;
+  } else if(pNeedsRegroup(c)&&!s.regrouped[c]){
+    bh+=`<div class="eq-hint">Regroup first!</div>`;
+    bh+=`<div class="rg-warning">⚠ ${getPEffTop(c)} &lt; ${getPEffBot(c)} — borrow from the ${COL_NAMES_SUB[c-1].toLowerCase()}</div>`;
+    bh+=`<div class="eq-display regroup">${getPEffTop(c)} − ${getPEffBot(c)} = ?</div>`;
+    bh+=`<button class="rg-btn" onclick="doPRegroup()">↺ Regroup</button>`;
+  } else {
+    bh+=`<div class="eq-hint">What is the answer?</div>`;
+    bh+=`<div class="eq-display">${getPEffTop(c)} − ${getPEffBot(c)} = ?</div>`;
+    bh+=`<div class="choices">`;
+    s.choices.forEach(v=>{const isCP=s.feedback==='correct'&&s.answers[c]===v;const isW=s.wrongBtn===v;bh+=`<button class="cbtn${isCP?' c-correct':isW?' c-wrong':''}" onclick="doPSubAnswer(${v})" ${s.feedback==='correct'?'disabled':''}>${v}</button>`;});
+    bh+=`</div>`;
+    if(s.feedback==='correct') bh+=`<div class="fb-ok anim-pop">✓ Correct!</div>`;
+  }
+  bot.innerHTML=bh;
+}
+function doPRegroup(){const s=pSubState;const left=s.col-1;if(left<0)return;s.lentFrom[left]=true;s.addedTo[s.col]+=10;s.regrouped[s.col]=true;s.choices=makePSubChoices(s.col);renderPracticeSub();}
+function doPSubAnswer(val){
+  const s=pSubState;const correct=getPEffTop(s.col)-getPEffBot(s.col);
+  if(val===correct){s.answers[s.col]=val;s.feedback='correct';renderPracticeSub();setTimeout(()=>{s.feedback=null;if(s.col===0)s.done=true;else{s.col--;s.choices=makePSubChoices(s.col);}renderPracticeSub();},650);}
+  else{s.wrongBtn=val;s.feedback='wrong';renderPracticeSub();setTimeout(()=>{s.feedback=null;s.wrongBtn=null;renderPracticeSub();},500);}
+}
+
+// Keyboard support for addition
+document.addEventListener('keydown',e=>{
+  if(currentMain==='learn'&&currentSub==='add'){
+    if(e.key>='0'&&e.key<='9') addKey(e.key);
+    else if(e.key==='Backspace') addKey('back');
+    else if(e.key==='Enter'&&addState.input) checkAddAnswer();
+  }
+});
+
+// ═══════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════
+newAddProblem();
+newSubProblem();
+</script>
+</body>
+</html>
